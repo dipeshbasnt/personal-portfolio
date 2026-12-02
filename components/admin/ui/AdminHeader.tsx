@@ -207,49 +207,49 @@ const bellRef = useRef<HTMLDivElement | null>(null);
             </div>
           )}
 
-          {logoutConfirmOpen && (
-  <div
-    role="alertdialog"
-    aria-labelledby="logout-confirm-title"
-    aria-describedby="logout-confirm-desc"
-    className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-24px)] bg-white border border-stone-200 rounded-xl shadow-lg p-4 z-[60]"
-  >
-    <div className="flex items-start gap-3">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-red-50">
-        <LogOut size={16} strokeWidth={2} className="text-red-600" aria-hidden="true" />
-      </div>
-      <div>
-        <p id="logout-confirm-title" className="text-sm font-semibold text-stone-900">
-          Sign out?
-        </p>
-        <p id="logout-confirm-desc" className="mt-0.5 text-xs leading-relaxed text-stone-500">
-          You&apos;ll need to sign in again to access the admin panel.
-        </p>
-      </div>
+        {logoutConfirmOpen && (
+<div
+  role="alertdialog"
+  aria-labelledby="logout-confirm-title"
+  aria-describedby="logout-confirm-desc"
+  className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-24px)] bg-white border border-stone-200 rounded-xl shadow-lg p-4 z-[60]"
+>
+  <div className="flex items-start gap-3">
+    <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-red-50">
+      <LogOut size={16} strokeWidth={2} className="text-red-600" aria-hidden="true" />
     </div>
-
-    <div className="mt-4 flex gap-2">
-      <button
-        type="button"
-        onClick={() => setLogoutConfirmOpen(false)}
-        className="flex-1 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400"
-      >
-        Cancel
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          setLogoutConfirmOpen(false);
-          onLogout();
-        }}
-        className="flex-1 rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
-      >
-        Sign out
-      </button>
+    <div>
+      <p id="logout-confirm-title" className="text-sm font-semibold text-stone-900">
+        Sign out?
+      </p>
+      <p id="logout-confirm-desc" className="mt-0.5 text-xs leading-relaxed text-stone-500">
+        You&apos;ll need to sign in again to access the admin panel.
+      </p>
     </div>
   </div>
+
+  <div className="mt-4 flex gap-2">
+    <button
+      type="button"
+      onClick={() => setLogoutConfirmOpen(false)}
+      className="flex-1 rounded-lg border border-stone-200 bg-white px-3 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400"
+    >
+      Cancel
+    </button>
+    <button
+      type="button"
+      onClick={() => {
+        setLogoutConfirmOpen(false);
+        onLogout();
+      }}
+      className="flex-1 rounded-lg bg-red-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+    >
+      Sign out
+    </button>
+  </div>
+</div>
 )}
-        </div>
+      </div>
 
         {/* Visually hidden aria-live region */}
         <span
