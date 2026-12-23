@@ -5,19 +5,14 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { isAdminUser } from "@/lib/auth/permissions";
 import { sendOtpEmail } from "@/lib/email";
+import {
+  OTP_VERIFIED_COOKIE,
+  OTP_VERIFIED_SECONDS,
+  checkOtp,
+  createOtp,
+  createOtpProof,
+} from "@/lib/auth/otp";
 import { cookies } from "next/headers";
-
-const OTP_COOKIE_NAME = "portfolio_otp";
-const OTP_VERIFIED_COOKIE = "portfolio_otp_verified";
-const OTP_EXPIRY_MINUTES = 5;
-const OTP_VERIFIED_DAYS = 7;
-
-/**
- * Generates a 6-digit numeric OTP.
- */
-function generateOtp(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
-}
 
 /**
  * Server Action: Sign in with email and password.
@@ -56,31 +51,12 @@ export async function signInWithEmail(
     };
   }
 
+  // Every password sign-in needs a fresh code
+  (await cookies()).delete(OTP_VERIFIED_COOKIE);
+
   // Generate and send OTP via email
-  const otp = generateOtp();
-  const expiresAt = Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000;
-
-  // Store OTP in a secure cookie
-  const cookieStore = await cookies();
-  cookieStore.set(OTP_COOKIE_NAME, JSON.stringify({ otp, email: data.user.email, expiresAt }), {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: OTP_EXPIRY_MINUTES * 60,
-    path: "/",
-  });
-
-  // Mark OTP as not yet verified (short-lived — matches OTP expiry)
-  cookieStore.set(OTP_VERIFIED_COOKIE, "false", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: OTP_EXPIRY_MINUTES * 60,
-    path: "/",
-  });
-
-  // Send OTP email
   try {
+    const otp = await createOtp(data.user.id);
     await sendOtpEmail(data.user.email ?? input.email, otp);
   } catch {
     return {
@@ -109,7 +85,6 @@ export async function signInWithEmail(
 export async function signOut(): Promise<{ success: boolean }> {
   const supabase = await createClient();
   const cookieStore = await cookies();
-  cookieStore.delete(OTP_COOKIE_NAME);
   cookieStore.delete(OTP_VERIFIED_COOKIE);
   await supabase.auth.signOut();
   redirect("/login");
@@ -135,59 +110,21 @@ export async function resetPassword(email: string): Promise<AuthResult> {
 
 /**
  * Server Action: Resend OTP email.
- * Regenerates a new OTP and sends it to the stored email address.
+ * Only for the signed-in admin, and only to that account's own address.
  */
 export async function resendOtp(): Promise<{ success: boolean; error?: string }> {
-  const cookieStore = await cookies();
-  const existing = cookieStore.get(OTP_COOKIE_NAME);
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  let email: string;
-
-  if (existing) {
-    let parsed: { otp: string; email: string; expiresAt: number };
-    try {
-      parsed = JSON.parse(existing.value);
-    } catch {
-      return { success: false, error: "Invalid OTP data. Please log in again." };
-    }
-    email = parsed.email;
-  } else {
-    // Fall back to Supabase session for the email if cookie is missing
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      return { success: false, error: "No pending OTP found. Please log in again." };
-    }
-    email = user.email ?? "";
-    if (!email) {
-      return { success: false, error: "No email found. Please log in again." };
-    }
+  if (!user?.email || !isAdminUser(user)) {
+    return { success: false, error: "Please log in again." };
   }
 
-  const otp = generateOtp();
-  const expiresAt = Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000;
-
-  cookieStore.set(OTP_COOKIE_NAME, JSON.stringify({ otp, email, expiresAt }), {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: OTP_EXPIRY_MINUTES * 60,
-    path: "/",
-  });
-
-  cookieStore.set(OTP_VERIFIED_COOKIE, "false", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: OTP_EXPIRY_MINUTES * 60,
-    path: "/",
-  });
-
   try {
-    await sendOtpEmail(email, otp);
+    const otp = await createOtp(user.id);
+    await sendOtpEmail(user.email, otp);
   } catch {
     return { success: false, error: "Failed to resend verification email. Please try again." };
   }
@@ -197,43 +134,29 @@ export async function resendOtp(): Promise<{ success: boolean; error?: string }>
 
 /**
  * Server Action: Verify OTP code.
- * If valid, marks OTP as verified in a cookie so the user can access the dashboard.
+ * If valid, sets a signed cookie so the user can access the dashboard.
  */
 export async function verifyOtp(code: string): Promise<{ success: boolean; error?: string }> {
-  const cookieStore = await cookies();
-  const existing = cookieStore.get(OTP_COOKIE_NAME);
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  if (!existing) {
-    return { success: false, error: "No pending OTP found. Please log in again." };
+  if (!user || !isAdminUser(user)) {
+    return { success: false, error: "Please log in again." };
   }
 
-  let parsed: { otp: string; email: string; expiresAt: number };
-  try {
-    parsed = JSON.parse(existing.value);
-  } catch {
-    cookieStore.delete(OTP_COOKIE_NAME);
-    cookieStore.delete(OTP_VERIFIED_COOKIE);
-    return { success: false, error: "Invalid OTP data. Please log in again." };
+  const error = await checkOtp(user, code);
+  if (error) {
+    return { success: false, error };
   }
 
-  // Check expiry
-  if (Date.now() > parsed.expiresAt) {
-    cookieStore.delete(OTP_COOKIE_NAME);
-    cookieStore.delete(OTP_VERIFIED_COOKIE);
-    return { success: false, error: "OTP has expired. Please request a new one." };
-  }
-
-  // Verify code
-  if (parsed.otp !== code) {
-    return { success: false, error: "Invalid verification code." };
-  }
-
-  // OTP is valid — mark as verified (7-day cookie so reloads don't break)
-  cookieStore.set(OTP_VERIFIED_COOKIE, "true", {
+  // 7-day cookie so reloads don't break
+  (await cookies()).set(OTP_VERIFIED_COOKIE, createOtpProof(user.id), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: OTP_VERIFIED_DAYS * 24 * 60 * 60,
+    maxAge: OTP_VERIFIED_SECONDS,
     path: "/",
   });
 

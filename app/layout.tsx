@@ -7,9 +7,10 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
-const jetBrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"] });
+// Only the fonts at the top of the page are preloaded.
+const jetBrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"], preload: false });
 const luckiestGuy = Luckiest_Guy({ variable: "--font-luckiest-guy", weight: "400", subsets: ["latin"] });
-const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"] });
+const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], preload: false });
 
 export const metadata: Metadata = {
   title: "RabbitTheDesigner — Designer & Frontend Developer",

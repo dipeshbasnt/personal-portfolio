@@ -81,7 +81,7 @@ export default function DataTable<T>({
 
   return (
     <div className="bg-white border border-stone-200 rounded-2xl shadow-sm overflow-hidden min-w-0">
-      {title || subtitle || headerAction && (
+      {(title || subtitle || headerAction) && (
         <div className="px-6 py-5 flex flex-col lg:flex-row lg:items-center gap-3">
           <div className="flex flex-col">
             {title && (
@@ -97,14 +97,14 @@ export default function DataTable<T>({
         </div>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-left border-collapse">
+        <table className="w-full md:min-w-[640px] text-left border-collapse">
           <thead>
             <tr className="bg-stone-50 border-b border-stone-200">
               {columns.map((col) => (
                 <th
                   key={col.key}
                   className={`
-                    px-6 py-3 text-xs font-semibold uppercase tracking-wide text-stone-500 bg-stone-50
+                    px-4 md:px-6 py-3 text-xs font-semibold uppercase tracking-wide text-stone-500 bg-stone-50
                     ${alignClasses[col.align ?? "left"]}
                     ${col.hideBelow ? hideClasses[col.hideBelow] : ""}
                     ${col.className ?? ""}
@@ -128,7 +128,7 @@ export default function DataTable<T>({
                   <td
                     key={`${rowKey(row)}-${col.key}`}
                     className={`
-                      px-6 py-4 text-sm
+                      px-4 md:px-6 py-4 text-sm
                       ${alignClasses[col.align ?? "left"]}
                       ${col.hideBelow ? hideClasses[col.hideBelow] : ""}
                       ${col.className ?? ""}

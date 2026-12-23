@@ -39,7 +39,8 @@ const HeroCharacter = ({
           shouldAnimate && "animate-image-expand",
         )}
         fill
-        priority
+        fetchPriority="high"
+        preload
         sizes={sizes}
         src={src}
       />

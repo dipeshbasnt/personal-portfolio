@@ -1,5 +1,7 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { OTP_VERIFIED_COOKIE, hasOtpProof } from "@/lib/auth/otp";
 import { isAdminUser } from "@/lib/auth/permissions";
 
 type RouteHandler = (
@@ -9,7 +11,8 @@ type RouteHandler = (
 
 /**
  * Higher-order wrapper for API routes.
- * Ensures the user is authenticated and is an admin before calling the handler.
+ * Ensures the user is an authenticated admin who passed the login code step
+ * before calling the handler.
  */
 export function withAuth(
   handler: RouteHandler
@@ -31,6 +34,14 @@ export function withAuth(
     if (!isAdminUser(user)) {
       return NextResponse.json(
         { success: false, error: "Administrator access required" },
+        { status: 403 }
+      );
+    }
+
+    const cookieStore = await cookies();
+    if (!hasOtpProof(user.id, cookieStore.get(OTP_VERIFIED_COOKIE)?.value)) {
+      return NextResponse.json(
+        { success: false, error: "Login code required" },
         { status: 403 }
       );
     }

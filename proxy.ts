@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { NextResponse, type NextRequest } from "next/server";
 import { isAdmin } from "@/lib/auth/guards";
+import { OTP_VERIFIED_COOKIE, hasOtpProof } from "@/lib/auth/otp";
 
 export const config = {
   matcher: ["/admin/:path*", "/login", "/auth/callback", "/auth/verify-otp", "/auth/admin/:path*"],
@@ -53,7 +54,7 @@ export default async function middleware(request: NextRequest) {
 
     // If OTP is already verified, redirect to admin dashboard
     // This prevents back-navigation loop from /admin to /verify-otp
-    const otpVerified = cookieStore.get("portfolio_otp_verified")?.value === "true";
+    const otpVerified = hasOtpProof(user.id, cookieStore.get(OTP_VERIFIED_COOKIE)?.value);
     if (otpVerified) {
       return NextResponse.redirect(new URL("/admin", request.url));
     }
@@ -74,7 +75,7 @@ export default async function middleware(request: NextRequest) {
     }
 
     // Must have verified OTP
-    const otpVerified = cookieStore.get("portfolio_otp_verified")?.value === "true";
+    const otpVerified = hasOtpProof(user.id, cookieStore.get(OTP_VERIFIED_COOKIE)?.value);
     if (!otpVerified) {
       return NextResponse.redirect(new URL("/auth/verify-otp", request.url));
     }

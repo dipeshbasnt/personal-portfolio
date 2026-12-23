@@ -14,7 +14,7 @@ const WorkSection = () => {
     (typeof projectsContent.projects)[number] | null
   >(null);
 
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   const closeCompact = useCallback(() => setSelectedProject(null), []);
 
@@ -22,24 +22,17 @@ const WorkSection = () => {
     if (!selectedProject) return;
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    dialogRef.current?.focus();
+    // A native modal keeps the Tab key inside and closes on Escape.
+    dialogRef.current?.showModal();
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeCompact();
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      previouslyFocused?.focus?.();
-    };
-  }, [selectedProject, closeCompact]);
+    return () => previouslyFocused?.focus?.();
+  }, [selectedProject]);
 
   return (
     <section
       aria-labelledby="work-title"
       className="work-section w-full py-12"
-      id="work"
+      id="projects"
     >
       <Container>
         <div className="work-surface flex flex-col gap-10">
@@ -61,14 +54,16 @@ const WorkSection = () => {
                 </p>
               </div>
 
-              <Button
-                className="work-cta shrink-0"
-                href={projectsContent.viewAllUrl}
-                size="small"
-              >
-                <span>{projectsContent.viewAllLabel}</span>
-                <ArrowUpRight aria-hidden="true" className="w-4 h-4 ml-1" />
-              </Button>
+              {projectsContent.viewAllUrl && (
+                <Button
+                  className="work-cta shrink-0"
+                  href={projectsContent.viewAllUrl}
+                  size="small"
+                >
+                  <span>{projectsContent.viewAllLabel}</span>
+                  <ArrowUpRight aria-hidden="true" className="w-4 h-4 ml-1" />
+                </Button>
+              )}
             </div>
           </header>
 
@@ -114,17 +109,19 @@ const WorkSection = () => {
                     </span>
                   </div>
 
-                  <a
-                    aria-label={`View ${project.title} project`}
-                    className="work-card-action w-11 h-11 rounded-full border border-stone-300 bg-stone-100 hover:bg-stone-200 flex items-center justify-center shrink-0 transition-colors"
-                    href={project.link}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <ArrowUpRight
-                      aria-hidden="true"
-                      className="w-5 h-5 text-gray-900 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                    />
-                  </a>
+                  {project.link && (
+                    <a
+                      aria-label={`View ${project.title} project`}
+                      className="work-card-action w-11 h-11 rounded-full border border-stone-300 bg-stone-100 hover:bg-stone-200 flex items-center justify-center shrink-0 transition-colors"
+                      href={project.link}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <ArrowUpRight
+                        aria-hidden="true"
+                        className="w-5 h-5 text-gray-900 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                      />
+                    </a>
+                  )}
                 </div>
               </article>
             ))}
@@ -132,22 +129,20 @@ const WorkSection = () => {
 
           {/* Compact View Overlay */}
           {selectedProject && (
-            <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/80 backdrop-blur-sm"
+            <dialog
+              ref={dialogRef}
+              aria-labelledby="selected-project-title"
+              className="fixed inset-0 z-50 flex h-full max-h-none w-full max-w-none items-center justify-center bg-stone-900/80 backdrop-blur-sm"
               onClick={closeCompact}
+              onClose={closeCompact}
             >
               <div
-                ref={dialogRef}
-                tabIndex={-1}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="selected-project-title"
-                className="relative bg-white rounded-2xl p-6 sm:p-8 max-w-2xl w-full mx-4 sm:mx-24 max-h-[90vh] overflow-y-auto shadow-2xl border border-stone-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                className="relative bg-white rounded-2xl p-6 sm:p-8 max-w-2xl w-full mx-4 sm:mx-24 max-h-[90vh] overflow-y-auto shadow-2xl border border-stone-200"
                 onClick={(e) => e.stopPropagation()}
               >
                 <button
                   onClick={closeCompact}
-                  className="absolute top-4 right-4 w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:text-slate-950 transition-colors"
+                  className="absolute top-4 right-4 z-10 w-11 h-11 rounded-full flex items-center justify-center bg-white text-slate-700 shadow-sm hover:text-slate-950 transition-colors"
                   aria-label="Close compact view"
                 >
                   <X size={20} strokeWidth={2} />
@@ -187,7 +182,7 @@ const WorkSection = () => {
                   </a>
                 )}
               </div>
-            </div>
+            </dialog>
           )}
         </div>
       </Container>

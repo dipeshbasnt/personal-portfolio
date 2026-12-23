@@ -7,7 +7,6 @@ import {
   motion,
   useInView,
   useMotionValue,
-  useReducedMotion,
 } from "motion/react";
 import {
   ChevronLeft,
@@ -17,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useHydratedReducedMotion } from "@/hooks/useHydratedReducedMotion";
 
 /* ----------------------------- Types ----------------------------- */
 
@@ -65,7 +65,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 /* --------------------------- Component ---------------------------- */
 
 export function FeatureCarousel({ features }: { features: SectionFeatureItem[] }) {
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useHydratedReducedMotion();
 
   // A section with cards contributes one slide per card; any other section
   // contributes a single statement slide.

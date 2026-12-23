@@ -1,11 +1,9 @@
 import { Enquiry, EnquiryFilters } from "@/types/enquiry";
-import { createClient } from "@/lib/supabase/server";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
 export const enquiriesServerRepository = {
   async getAll(filters?: EnquiryFilters): Promise<Enquiry[]> {
-    const supabase = await createClient();
-
-    let query = supabase.from("enquiries").select("*");
+    let query = supabaseAdmin.from("enquiries").select("*");
 
     if (filters?.read !== undefined) {
       query = query.eq("read", filters.read);
@@ -43,9 +41,7 @@ export const enquiriesServerRepository = {
   },
 
   async getById(id: string): Promise<Enquiry | null> {
-    const supabase = await createClient();
-
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("enquiries")
       .select("*")
       .eq("id", id)
@@ -68,8 +64,6 @@ export const enquiriesServerRepository = {
   async create(enquiry: Omit<Enquiry, "id" | "createdAt" | "read"> & {
     emailStatus?: string;
   }) {
-    const supabase = await createClient();
-
     const id = crypto.randomUUID();
     const created_at = new Date().toISOString();
 
@@ -83,7 +77,7 @@ export const enquiriesServerRepository = {
       email_status: enquiry.emailStatus ?? "pending",
     };
 
-    const { error } = await supabase.from("enquiries").insert(newEnquiry);
+    const { error } = await supabaseAdmin.from("enquiries").insert(newEnquiry);
 
     if (error) {
       throw new Error(error.message);
@@ -101,9 +95,7 @@ export const enquiriesServerRepository = {
   },
 
   async markRead(id: string): Promise<Enquiry | null> {
-    const supabase = await createClient();
-
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("enquiries")
       .update({ read: true })
       .eq("id", id)
@@ -129,9 +121,7 @@ export const enquiriesServerRepository = {
     new: number;
     read: number;
   }> {
-    const supabase = await createClient();
-
-    const { data, error } = await supabase
+    const { data, error } = await supabaseAdmin
       .from("enquiries")
       .select("read");
 
