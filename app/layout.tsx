@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Caveat, Inter, JetBrains_Mono, Luckiest_Guy } from "next/font/google";
 import "./globals.css";
 
@@ -45,6 +46,7 @@ const RootLayout = ({ children }: LayoutProps<"/">) => (
         Skip to main content
       </a>
       {children}
+      <Analytics />
     </body>
   </html>
 );
