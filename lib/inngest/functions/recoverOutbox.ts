@@ -1,67 +1,38 @@
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-
 import { inngestClient } from "@/lib/inngest/client";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 
-const supabaseAdmin = createSupabaseClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SECRET_KEY!
-);
+const MINUTE_MS = 60 * 1000;
 
-const MAX_RETRIES = 5;
-
+// Hourly, so a long outage does not pile up runs on top of Inngest's own retries.
 export const recoverOutbox = inngestClient.createFunction(
   {
     id: "recover-email-outbox",
     name: "Recover Email Outbox",
-    triggers: { cron: "*/5 * * * *" },
+    triggers: { cron: "0 * * * *" },
   },
   async () => {
-    // Fetch pending outbox entries that haven't exceeded max retries.
-    const { data: entries, error } = await supabaseAdmin
-      .from("email_outbox")
-      .select("id, enquiry_id, email_status, retry_count")
-      .or(
-        `email_status.eq.pending,email_status.eq.failed`
-      )
-      .lte("retry_count", MAX_RETRIES)
-      .order("created_at", { ascending: true });
+    // shortcut: gives up after 24 hours (Resend also forgets idempotency keys
+    // then); older enquiries stay in the admin panel. Add an alert if that bites.
+    const { data: enquiries, error } = await supabaseAdmin
+      .from("enquiries")
+      .select("id")
+      .in("email_status", ["pending", "failed"])
+      .gt("created_at", new Date(Date.now() - 24 * 60 * MINUTE_MS).toISOString())
+      .lt("created_at", new Date(Date.now() - 10 * MINUTE_MS).toISOString());
 
-    if (error || !entries) {
-      throw new Error(`Failed to fetch outbox entries: ${error?.message}`);
+    if (error) {
+      throw new Error(`Failed to fetch unsent enquiries: ${error.message}`);
     }
 
-    if (entries.length === 0) {
-      return { status: "empty", processed: 0 };
-    }
-
-    // Enqueue each pending entry as a contact/email.send event.
-    for (const entry of entries) {
-      // Increment retry count for tracking.
-      await supabaseAdmin
-        .from("email_outbox")
-        .update({ retry_count: entry.retry_count + 1 })
-        .eq("id", entry.id);
-
-      // Re-enqueue the email sending event.
-      try {
-        await inngestClient.send({
+    if (enquiries.length > 0) {
+      await inngestClient.send(
+        enquiries.map(({ id }) => ({
           name: "contact/email.send",
-          data: {
-            enquiryId: entry.enquiry_id,
-            retryCount: entry.retry_count,
-          },
-        });
-      } catch (sendError) {
-        console.error(
-          `Failed to re-enqueue email for outbox entry ${entry.id}:`,
-          sendError instanceof Error ? sendError.message : String(sendError)
-        );
-      }
+          data: { enquiryId: id },
+        }))
+      );
     }
 
-    return {
-      status: "processed",
-      processed: entries.length,
-    };
+    return { processed: enquiries.length };
   }
 );

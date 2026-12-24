@@ -12,7 +12,7 @@ export const GET = withAdminAuth(
       const sortOrder = searchParams.get("sortOrder");
 
       const enquiries = await enquiriesService.getAll({
-        read: read !== undefined ? read === "true" : undefined,
+        read: read !== null ? read === "true" : undefined,
         search,
         sortBy:
           sortBy === "createdAt" || sortBy === "name" || sortBy === "email"

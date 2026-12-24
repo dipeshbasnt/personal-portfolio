@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { enquiriesService } from "@/services/enquiries";
 import { inngestClient } from "@/lib/inngest/client";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
 const MAX_MESSAGE_LENGTH = 5000;
 
@@ -32,12 +31,6 @@ const isRateLimited = (key: string) => {
   entry.count += 1;
   return false;
 };
-
-// Admin Supabase client for writing to email_outbox when Inngest enqueue fails.
-const supabaseAdmin = createSupabaseClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SECRET_KEY!
-);
 
 export async function POST(request: Request) {
   let body: ContactPayload | null = null;
@@ -95,7 +88,7 @@ export async function POST(request: Request) {
 
   // Step 1: Save the enquiry to Supabase first with email_status = 'pending'.
   // This is the source of truth — if this fails, we return an error.
-  let enquiryId: string | null = null;
+  let enquiryId: string;
   try {
     const created = await enquiriesService.create({
       name,
@@ -118,39 +111,17 @@ export async function POST(request: Request) {
   }
 
   // Step 2: Try to enqueue the Inngest background email job.
-  // If this fails, we fall back to the email_outbox table for recovery.
-  let enqueueError: Error | null = null;
-  if (enquiryId) {
-    try {
-      console.log("Enqueuing Inngest email job:", { enquiryId, name, email });
-      await inngestClient.send({
-        name: "contact/email.send",
-        data: {
-          enquiryId,
-          name,
-          email,
-          message,
-        },
-      });
-      console.log("Inngest email job enqueued successfully:", { enquiryId });
-    } catch (error) {
-      enqueueError = error instanceof Error ? error : new Error(String(error));
-      console.error("Failed to enqueue Inngest email job:", enqueueError?.message ?? enqueueError);
-
-      // Outbox pattern: persist the delivery request so it can be recovered later.
-      try {
-        await supabaseAdmin.from("email_outbox").insert({
-          enquiry_id: enquiryId,
-          email_status: "pending",
-          retry_count: 0,
-        });
-      } catch (outboxError) {
-        console.error("Failed to insert into email_outbox:", outboxError);
-      }
-    }
+  // If this fails, the enquiry stays "pending" and recoverOutbox picks it up.
+  try {
+    await inngestClient.send({
+      name: "contact/email.send",
+      data: { enquiryId },
+    });
+  } catch (error) {
+    console.error("Failed to enqueue enquiry email:", { enquiryId }, error);
   }
 
-  // Step 3: Return success immediately — never wait for Gmail SMTP.
+  // Step 3: Return success immediately — never wait for the email.
   // The email is sent asynchronously by Inngest with retries.
   return NextResponse.json({ success: true });
 }

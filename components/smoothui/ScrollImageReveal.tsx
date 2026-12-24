@@ -1,10 +1,10 @@
 "use client";
 
 import { cn } from "@/components/smoothui/smoothui-utils";
+import { useHydratedReducedMotion } from "@/hooks/useHydratedReducedMotion";
 import Image from "next/image";
 import {
   motion,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
@@ -132,7 +132,7 @@ function ScrollImageRevealMotion({
   children,
   ref,
 }: ScrollImageRevealProps & { ref: React.RefObject<HTMLDivElement | null> }) {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useHydratedReducedMotion();
   const maxRevealRef = useRef(0);
 
   const { scrollYProgress } = useScroll({ container, offset, target: ref });

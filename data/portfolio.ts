@@ -130,8 +130,8 @@ export const featuredWorkContent = {
   title: "Turning ideas into clean, functional and meaningful digital products.",
   summary:
     "A selected project where I worked on the complete product experience — from research and design to development and launch.",
-  ctaLabel: "View case study",
-  ctaUrl: "#",
+  ctaLabel: "View live site",
+  ctaUrl: "https://www.ratopandadigitals.com.np",
   project: {
     title: "RatoPandaDigitals",
     tags: "FIGMA DESIGN · REACT · NEXT.JS",
@@ -148,7 +148,8 @@ export const projectsContent = {
   summary:
     "Here are some of the projects I've worked on this from concept to clean, usable interfaces.",
   viewAllLabel: "View all projects",
-  viewAllUrl: "#work",
+  // Add a link here to show the "View all projects" button.
+  viewAllUrl: "",
   projects: [
     {
       id: "freshbite",
@@ -157,7 +158,7 @@ export const projectsContent = {
       tags: "MOBILE APP · UI/UX DESIGN · 2025",
       imageSrc: "/images/Freshbite.png",
       imageAlt: "FreshBite mobile app design showcase",
-      link: "#",
+      link: "",
     },
     {
       id: "thriftstore",
@@ -166,7 +167,7 @@ export const projectsContent = {
       tags: "MOBILE APP · UI/UX DESIGN · 2025",
       imageSrc: "/images/Thriftstore.png",
       imageAlt: "Thriftstore e-commerce app project preview",
-      link: "#",
+      link: "",
     },
     {
       id: "freshsip",
@@ -175,7 +176,7 @@ export const projectsContent = {
       tags: "BRANDING · VISUAL DESIGN · 2024",
       imageSrc: "/images/freshsip.png",
       imageAlt: "freshsip visual design and branding showcase",
-      link: "#",
+      link: "",
     },
   ],
 } as const;

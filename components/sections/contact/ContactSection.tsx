@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Container from "@/components/atoms/Container";
 import { FloatInput } from "@/components/atoms";
 import { contactContent } from "@/data/portfolio";
 import { CheckCircle2, Send } from "lucide-react";
 
 const ContactSection = () => {
+  const formRef = useRef<HTMLFormElement>(null);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -85,6 +86,13 @@ const ContactSection = () => {
     }
   };
 
+  const handleGetInTouch = () => {
+    formRef.current?.scrollIntoView({ block: "center" });
+    formRef.current
+      ?.querySelector<HTMLElement>("input, button")
+      ?.focus({ preventScroll: true });
+  };
+
   return (
     <section
       aria-labelledby="contact-title"
@@ -108,6 +116,7 @@ const ContactSection = () => {
           <div className="contact-grid w-full grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
             {/* Form Card */}
             <form
+              ref={formRef}
               noValidate
               className="contact-form relative p-6 sm:p-8 bg-stone-100 rounded-2xl border border-stone-300 flex flex-col justify-between gap-6"
               onSubmit={handleSubmit}
@@ -240,12 +249,13 @@ const ContactSection = () => {
 
               {/* Callout CTA */}
               <div>
-                <a
-                  className="inline-flex items-center justify-center h-12 px-6 bg-white hover:bg-stone-200 text-slate-950 text-base font-bold rounded-full shadow-[0px_8px_20px_0px_rgba(0,0,0,0.08)] transition-colors"
-                  href="mailto:jane@example.com"
+                <button
+                  className="inline-flex cursor-pointer items-center justify-center h-12 px-6 bg-white hover:bg-stone-200 text-slate-950 text-base font-bold rounded-full shadow-[0px_8px_20px_0px_rgba(0,0,0,0.08)] transition-colors"
+                  onClick={handleGetInTouch}
+                  type="button"
                 >
                   {contactContent.ctaLabel}
-                </a>
+                </button>
               </div>
 
               {/* Radial Blur Glow */}
